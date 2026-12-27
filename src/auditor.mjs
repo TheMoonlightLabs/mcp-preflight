@@ -237,14 +237,24 @@ export async function probeStdioServer(serverName, srv, filePath = 'mcp.json', t
   return new Promise((resolve) => {
     let stdoutBuf = '';
     let settled = false;
+    const safeEnv = {
+      PATH: process.env.PATH || '',
+      HOME: process.env.HOME || '',
+      ...(srv.env || {})
+    };
     const child = spawn(srv.command, Array.isArray(srv.args) ? srv.args : [], {
-      env: { ...process.env, ...(srv.env || {}) },
-      stdio: ['pipe', 'pipe', 'pipe']
+      env: safeEnv,
+      stdio: ['pipe', 'pipe', 'ignore']
     });
 
-    const timer = setTimeout(() => {
+    const finish = () => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
+      resolve(findings);
+    };
+
+    const timer = setTimeout(() => {
       child.kill('SIGKILL');
       findings.push({
         ruleId: 'MCP007',
@@ -253,13 +263,12 @@ export async function probeStdioServer(serverName, srv, filePath = 'mcp.json', t
         server: serverName,
         message: `Server "${serverName}" timed out after ${timeoutMs}ms on JSON-RPC initialize.`
       });
-      resolve(findings);
+      finish();
     }, timeoutMs);
 
+    child.stdin.on('error', () => {});
+
     child.on('error', (err) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
       findings.push({
         ruleId: 'MCP007',
         severity: RULES.MCP007.severity,
@@ -267,10 +276,24 @@ export async function probeStdioServer(serverName, srv, filePath = 'mcp.json', t
         server: serverName,
         message: `Server "${serverName}" failed to spawn: ${err.message}`
       });
-      resolve(findings);
+      finish();
+    });
+
+    child.on('exit', (code) => {
+      if (!settled) {
+        findings.push({
+          ruleId: 'MCP007',
+          severity: RULES.MCP007.severity,
+          file: filePath,
+          server: serverName,
+          message: `Server "${serverName}" exited prematurely (code ${code}) before initialize response.`
+        });
+        finish();
+      }
     });
 
     child.stdout.on('data', (chunk) => {
+      if (stdoutBuf.length > 65536) return;
       stdoutBuf += chunk.toString('utf8');
       const lines = stdoutBuf.split(/\r?\n/);
       stdoutBuf = lines.pop() ?? '';
