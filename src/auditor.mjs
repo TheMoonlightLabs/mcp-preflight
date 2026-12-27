@@ -52,6 +52,13 @@ export const RULES = {
     severity: 'error',
     shortDescription: 'MCP server failed JSON-RPC initialize handshake',
     help: 'Ensure the server starts cleanly, responds to initialize within timeout, and exits/handles stdio properly.'
+  },
+  MCP008: {
+    id: 'MCP008',
+    name: 'ToolSchemaDrift',
+    severity: 'error',
+    shortDescription: 'Upstream MCP tools/list schema or description drifted from lockfile',
+    help: 'Re-verify upstream MCP server changes and update your lockfile with --pin only after auditing.'
   }
 };
 
