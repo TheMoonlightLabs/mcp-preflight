@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070c18"/>
+      <stop offset="100%" stop-color="#141e36"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="48" y="48" width="1104" height="534" rx="24" fill="#0f172a" stroke="#34d399" stroke-width="2" stroke-opacity="0.45"/>
+  <text x="96" y="140" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="700">THEMOONLIGHTLABS / MCP SECURITY CI</text>
+  <text x="96" y="245" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="76" font-weight="800">mcp-preflight</text>
+  <text x="96" y="320" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="34">Zero-Dep MCP Config, Auth-Bypass &amp; Schema-Drift Auditor</text>
+  <text x="96" y="405" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24">SHA-256 Lockfile (MCP008) · GitHub Action · SARIF 2.1.0 · 9/9 Tests</text>
+  <rect x="96" y="465" width="440" height="58" rx="12" fill="#34d399" fill-opacity="0.14" stroke="#34d399"/>
+  <text x="122" y="502" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="600">themoonlightlabs.github.io/mcp-preflight</text>
+</svg>

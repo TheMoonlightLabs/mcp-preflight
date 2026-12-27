@@ -1,0 +1,13 @@
+# mcp-preflight
+
+> Zero-dependency CLI, GitHub Action, and interactive browser launchpad auditing MCP configs for secret leaks, GUI PATH traps, stdout pollution, remote auth-bypass risks, and `tools/list` SHA-256 schema drift (`MCP008`).
+
+## Live Links
+- Interactive Launchpad: https://themoonlightlabs.github.io/mcp-preflight/
+- Source Repository: https://github.com/TheMoonlightLabs/mcp-preflight
+- Paid x402 API Route: POST https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/mcp-preflight/audit ($0.002 USDC on Base)
+
+## Key Capabilities
+- Audits `claude_desktop_config.json` / `.cursor/mcp.json` for hardcoded secrets, missing PATH, stdout pollution, and unauthenticated remote endpoints.
+- Pins canonical SHA-256 hashes of MCP `tools/list` definitions (`--pin mcp-lock.json`) and flags upstream rug-pull schema mutations (`MCP008`) in CI.
+- Emits terminal text, JSON, and SARIF 2.1.0 for GitHub Code Scanning.
