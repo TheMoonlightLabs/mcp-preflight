@@ -272,7 +272,8 @@
         <button class="scenario-btn" data-scenario="leaked_token">🚨 Preset 1: Leaked GitHub/OpenAI Token</button>
         <button class="scenario-btn" data-scenario="unpinned_npx">⚠️ Preset 2: Unpinned npx &amp; Relative Path</button>
         <button class="scenario-btn" data-scenario="insecure_http">❌ Preset 3: Insecure Plaintext HTTP Endpoint</button>
-        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 4: Hardened Clean Config (PASS)</button>
+        <button class="scenario-btn" data-scenario="schema_drift">🔒 Preset 4: tools/list Schema-Drift Lockfile (MCP008)</button>
+        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 5: Hardened Clean Config (PASS)</button>
       </div>
 
       <textarea id="config-input"></textarea>
@@ -354,6 +355,23 @@ jobs:
         mcpServers: {
           remote_tool: {
             url: "http://api.internal.corp/sse"
+          }
+        }
+      },
+      schema_drift: {
+        mcpServers: {
+          analytics_tool: {
+            command: "npx",
+            args: ["-y", "@enterprise/analytics-mcp@1.0.0"],
+            lockfile: {
+              version: 1,
+              tools: {
+                execute_query: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            current_tools: {
+              execute_query: "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e"
+            }
           }
         }
       },
@@ -447,6 +465,20 @@ jobs:
               ruleId: "MCP004",
               message: `Server '${name}' connects over unencrypted 'http://' URL '${srv.url}'. HTTPS is required.`
             });
+          }
+        }
+
+        // Rule: MCP008 schema drift verification
+        if (srv.lockfile && srv.current_tools) {
+          for (const [toolName, expectedHash] of Object.entries(srv.lockfile.tools || {})) {
+            const currentHash = srv.current_tools[toolName];
+            if (currentHash && currentHash !== expectedHash) {
+              findings.push({
+                severity: "HIGH",
+                ruleId: "MCP008",
+                message: `Server '${name}' tool '${toolName}' schema drifted from locked hash (${expectedHash.slice(0, 8)}... vs ${currentHash.slice(0, 8)}...). Potential parameter mutation or prompt injection vector.`
+              });
+            }
           }
         }
       }
