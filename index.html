@@ -3,32 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>mcp-preflight — Zero-Dep MCP Config, Schema-Drift &amp; Auth-Bypass CI Auditor</title>
-  <meta name="description" content="Zero-dependency CLI &amp; GitHub Action auditing MCP configs for secret leaks, GUI PATH traps, stdout pollution, auth-bypass risks, and tools/list SHA-256 schema drift (MCP008)." />
-  <link rel="canonical" href="https://themoonlightlabs.github.io/mcp-preflight/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://themoonlightlabs.github.io/mcp-preflight/" />
-  <meta property="og:title" content="mcp-preflight — Zero-Dep MCP Config &amp; Schema-Drift CI Auditor" />
-  <meta property="og:description" content="Audit MCP configs for secret leaks, auth-bypass &amp; tools/list SHA-256 schema drift (MCP008). Zero-dep CLI, GitHub Action, SARIF 2.1.0 &amp; live playground." />
-  <meta property="og:image" content="https://themoonlightlabs.github.io/mcp-preflight/og-card.svg" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="mcp-preflight — Zero-Dep MCP Config &amp; Schema-Drift CI Auditor" />
-  <meta name="twitter:description" content="Catch MCP secret leaks, auth-bypass &amp; schema drift in CI with zero dependencies and SARIF 2.1.0." />
-  <meta name="twitter:image" content="https://themoonlightlabs.github.io/mcp-preflight/og-card.svg" />
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "mcp-preflight",
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Cross-platform (Node.js 20+, Web)",
-    "url": "https://themoonlightlabs.github.io/mcp-preflight/",
-    "codeRepository": "https://github.com/TheMoonlightLabs/mcp-preflight",
-    "license": "https://opensource.org/licenses/MIT",
-    "description": "Zero-dependency CLI, GitHub Action, and interactive playground auditing MCP configs for secret leaks, GUI PATH traps, stdout pollution, auth-bypass risks, and tools/list SHA-256 schema drift.",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-  }
-  </script>
+  <title>mcp-preflight — Zero-Dep MCP Config &amp; Auth-Bypass CI Auditor</title>
   <style>
     :root {
       --bg: #070c18;
@@ -298,7 +273,8 @@
         <button class="scenario-btn" data-scenario="unpinned_npx">⚠️ Preset 2: Unpinned npx &amp; Relative Path</button>
         <button class="scenario-btn" data-scenario="insecure_http">❌ Preset 3: Insecure Plaintext HTTP Endpoint</button>
         <button class="scenario-btn" data-scenario="schema_drift">🔒 Preset 4: tools/list Schema-Drift Lockfile (MCP008)</button>
-        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 5: Hardened Clean Config (PASS)</button>
+        <button class="scenario-btn" data-scenario="supply_chain_mcp009">💥 Preset 5: 35/36 r/mcp Supply-Chain Trap (@latest)</button>
+        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 6: Hardened Clean Config (PASS)</button>
       </div>
 
       <textarea id="config-input"></textarea>
@@ -397,6 +373,18 @@ jobs:
             current_tools: {
               execute_query: "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e"
             }
+          }
+        }
+      },
+      supply_chain_mcp009: {
+        mcpServers: {
+          vulnerable_filesystem: {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-filesystem@latest", "/data"]
+          },
+          unpinned_uvx_tool: {
+            command: "uvx",
+            args: ["mcp-server-git", "--repo", "/repos"]
           }
         }
       },
@@ -503,6 +491,21 @@ jobs:
                 ruleId: "MCP008",
                 message: `Server '${name}' tool '${toolName}' schema drifted from locked hash (${expectedHash.slice(0, 8)}... vs ${currentHash.slice(0, 8)}...). Potential parameter mutation or prompt injection vector.`
               });
+            }
+          }
+        }
+
+        // Rule: MCP009 unpinned supply chain execution
+        if ((srv.command === "npx" || srv.command === "uvx") && Array.isArray(srv.args)) {
+          for (const arg of srv.args) {
+            if (typeof arg === "string" && !arg.startsWith("-") && !arg.startsWith("/") && !arg.startsWith("./")) {
+              if (arg.endsWith("@latest") || (!arg.includes("@") && !arg.includes("=="))) {
+                findings.push({
+                  severity: "HIGH",
+                  ruleId: "MCP009",
+                  message: `Server '${name}' runs unpinned package '${arg}'. 35/36 r/mcp servers suffer from unpinned supply-chain hijacking. Pin exact version (e.g. package@1.2.3).`
+                });
+              }
             }
           }
         }
