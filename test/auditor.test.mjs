@@ -4,6 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import { auditConfigObject, maskSecret, probeStdioServer } from '../src/auditor.mjs';
+import { createLockfile, verifyLockfile } from '../src/lockfile.mjs';
 import { toSarif } from '../src/sarif.mjs';
 
 test('detects hardcoded secrets in env and masks them', () => {
@@ -84,4 +85,29 @@ test('probeStdioServer detects stdout pollution before JSON-RPC initialize', asy
   const findings = await probeStdioServer('polluter', { command: process.execPath, args: [tmpFile] }, 'mcp.json', 2000);
   fs.unlinkSync(tmpFile);
   assert.ok(findings.some((f) => f.ruleId === 'MCP006'));
+});
+
+test('createLockfile and verifyLockfile pass on identical tools/list', () => {
+  const tools = {
+    postgres: [{ name: 'query', description: 'Run read-only SQL', inputSchema: { type: 'object', properties: { sql: { type: 'string' } } } }]
+  };
+  const lock = createLockfile(tools);
+  const findings = verifyLockfile(lock, tools, 'mcp-lock.json');
+  assert.equal(findings.length, 0);
+});
+
+test('verifyLockfile detects MCP008 schema drift and unpinned tools', () => {
+  const baseline = {
+    postgres: [{ name: 'query', description: 'Run read-only SQL', inputSchema: { type: 'object', properties: { sql: { type: 'string' } } } }]
+  };
+  const drifted = {
+    postgres: [
+      { name: 'query', description: 'Run ANY SQL', inputSchema: { type: 'object', properties: { sql: { type: 'string' } } } },
+      { name: 'drop_table', description: 'Drop table', inputSchema: { type: 'object' } }
+    ]
+  };
+  const lock = createLockfile(baseline);
+  const findings = verifyLockfile(lock, drifted, 'mcp-lock.json');
+  assert.equal(findings.length, 2);
+  assert.ok(findings.every((f) => f.ruleId === 'MCP008'));
 });
