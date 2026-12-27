@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { auditConfigObject, maskSecret, probeStdioServer } from '../src/auditor.mjs';
 import { createLockfile, verifyLockfile } from '../src/lockfile.mjs';
 import { toSarif } from '../src/sarif.mjs';
+import { handleMcpPreflightRequest } from '../src/worker_handler.mjs';
 
 test('detects hardcoded secrets in env and masks them', () => {
   const fakeToken = 'ghp_' + '1234567890abcdefghij123456';
@@ -110,4 +111,20 @@ test('verifyLockfile detects MCP008 schema drift and unpinned tools', () => {
   const findings = verifyLockfile(lock, drifted, 'mcp-lock.json');
   assert.equal(findings.length, 2);
   assert.ok(findings.every((f) => f.ruleId === 'MCP008'));
+});
+
+test('handleMcpPreflightRequest audits config + lockfile over HTTP POST', async () => {
+  const req = new Request('https://example.com/v1/mcp-preflight/audit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      config: { mcpServers: { bad: { url: 'http://remote.example.com/sse' } } },
+      format: 'json'
+    })
+  });
+  const res = await handleMcpPreflightRequest(req);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.count, 2);
 });
