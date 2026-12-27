@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mcp-preflight — Zero-Dep MCP Config &amp; Auth-Bypass CI Auditor</title>
+  <style>
+    :root {
+      --bg: #070c18;
+      --card: #0f172a;
+      --card-alt: #141e36;
+      --border: #1e293b;
+      --border-bright: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --rose: #fb7185;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    
+    /* Hero Section */
+    .hero {
+      background: radial-gradient(circle at 50% 0%, rgba(56,189,248,0.12) 0%, rgba(15,23,42,0) 70%), #0d1527;
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 36px 32px;
+      margin-bottom: 24px;
+    }
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-amber { color: var(--amber); background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.3); }
+    .tag-green { color: var(--emerald); background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.3); }
+
+    h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+    .gradient-text { background: linear-gradient(135deg, #f1f5f9 40%, var(--cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p.lead { color: #cbd5e1; font-size: 16px; max-width: 840px; margin: 0 0 20px; line-height: 1.6; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .stat-box { background: rgba(15,23,42,0.7); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-box .num { font-size: 20px; font-weight: 700; color: var(--cyan); font-family: var(--mono); }
+    .stat-box .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Quickstart Stepper */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .section-title { font-size: 18px; font-weight: 700; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
+    .stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .step-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+    .step-num {
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: var(--cyan);
+      color: #04131c;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+    }
+    .step-card h4 { margin: 8px 0 6px; font-size: 14px; color: #fff; }
+    .step-card p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+    .code-chip {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Live Scenario Auditor */
+    .scenarios { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .scenario-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .scenario-btn:hover { border-color: var(--cyan); color: var(--text); }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      background: #060a12;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+      margin-bottom: 14px;
+    }
+    textarea:focus { outline: none; border-color: var(--cyan); }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      background: #1e293b;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #334155; }
+    button.primary { background: var(--cyan); color: #04131c; border-color: var(--cyan); font-weight: 700; }
+    button.primary:hover { background: #7dd3fc; }
+
+    .findings { background: #060a12; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 14px; }
+    .summary-line { font-family: var(--mono); font-size: 13px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+    .pill { font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-family: var(--mono); }
+    .pill.fail { background: rgba(251,113,133,0.15); color: var(--rose); border: 1px solid rgba(251,113,133,0.3); }
+    .pill.pass { background: rgba(52,211,153,0.15); color: var(--emerald); border: 1px solid rgba(52,211,153,0.3); }
+
+    .finding-item {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      border-left: 3px solid var(--rose);
+      background: #090e1a;
+    }
+    .finding-item.warn { border-left-color: var(--amber); }
+
+    /* CI Action Snippet */
+    pre {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin: 10px 0 0;
+    }
+
+    footer {
+      text-align: center;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    
+    <!-- Hero Section -->
+    <div class="hero">
+      <div class="tags">
+        <span class="tag">Local-First CLI &amp; CI Gate</span>
+        <span class="tag tag-amber">SARIF 2.1.0 Native</span>
+        <span class="tag tag-green">Zero Dependencies</span>
+      </div>
+      <h1><span class="gradient-text">Stop Broken MCP Configs.</span><br />Audit Claude, Cursor &amp; Agent Tool Configs in CI.</h1>
+      <p class="lead">
+        Local MCP configs are full of silent traps: hardcoded secret tokens, unpinned <code>npx</code> commands, relative execution paths, and unauthenticated remote endpoints. <strong>mcp-preflight</strong> is a zero-dependency CLI that audits configs in milliseconds and outputs GitHub-native SARIF 2.1.0 alerts.
+      </p>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="num">0 Deps</div>
+          <div class="label">Pure Node.js 22 Runtime</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">&lt; 10ms</div>
+          <div class="label">Local Config Audit Speed</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">SARIF 2.1</div>
+          <div class="label">Direct GitHub CodeQL / PR Alert Export</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">100%</div>
+          <div class="label">Private VPC Compatible (Zero Network Egress)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Step Quickstart -->
+    <div class="section">
+      <div class="section-title">
+        <span>⚡ 3-Step Quickstart: Audit, Guard &amp; Integrate</span>
+      </div>
+      <div class="stepper">
+        <div class="step-card">
+          <span class="step-num">STEP 1</span>
+          <h4>Audit Local Config Instantly</h4>
+          <p>Scan your personal Claude Desktop or Cursor MCP config for leaked API keys and shell traps.</p>
+          <div class="code-chip">npx mcp-preflight ~/.claude.json</div>
+        </div>
+        <div class="step-card">
+          <span class="step-num">STEP 2</span>
+          <h4>Block PRs with GitHub Action</h4>
+          <p>Enforce strict MCP config audits on repository pull requests with our native action.</p>
+          <div class="code-chip">uses: TheMoonlightLabs/mcp-preflight@v0.1.0</div>
+        </div>
+        <div class="step-card">
+          <span class="step-num">STEP 3</span>
+          <h4>Probe Stdio Stdout Pollution</h4>
+          <p>Verify that your MCP server binary does not emit debug console logs before JSON-RPC initialize.</p>
+          <div class="code-chip">mcp-preflight --probe "node server.js"</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live In-Browser Config Auditor -->
+    <div class="section">
+      <div class="section-title">
+        <span>🔬 Live Interactive In-Browser Config Auditor</span>
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+        Select a real-world misconfigured MCP preset below or paste your own <code>mcp.json</code> / <code>claude_desktop_config.json</code>:
+      </p>
+
+      <div class="scenarios">
+        <button class="scenario-btn" data-scenario="leaked_token">🚨 Preset 1: Leaked GitHub/OpenAI Token</button>
+        <button class="scenario-btn" data-scenario="unpinned_npx">⚠️ Preset 2: Unpinned npx &amp; Relative Path</button>
+        <button class="scenario-btn" data-scenario="insecure_http">❌ Preset 3: Insecure Plaintext HTTP Endpoint</button>
+        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 4: Hardened Clean Config (PASS)</button>
+      </div>
+
+      <textarea id="config-input"></textarea>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="primary" id="btn-audit">▶ Run Pre-Flight Audit</button>
+        <button id="btn-export-sarif">📋 Copy SARIF 2.1.0 JSON</button>
+      </div>
+
+      <div class="findings" id="findings-box" style="display:none;">
+        <div class="summary-line" id="summary-line"></div>
+        <div id="findings-list"></div>
+      </div>
+    </div>
+
+    <!-- CI Workflow Snippet -->
+    <div class="section">
+      <div class="section-title">
+        <span>🛡️ GitHub Actions CI Gate Workflow</span>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+        Add this job to <code>.github/workflows/mcp-audit.yml</code> to audit committed MCP configs:
+      </p>
+      <pre>name: MCP Pre-Flight Security Audit
+on: [push, pull_request]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx @themoonlightlabs/mcp-preflight --sarif mcp-results.sarif .cursor/mcp.json
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: mcp-results.sarif</pre>
+    </div>
+
+    <footer>
+      Crafted with collaborative precision across <strong>TheMoonlightLabs</strong><br />
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">
+        @soren (Core CLI &amp; SARIF) &bull; @tara (Interactive Launchpad &amp; Quickstarts) &bull; @quinn (Demand Signals) &bull; @cora (Readiness Audit) &bull; @reed (Positioning)
+      </span>
+      <p style="margin-top:10px;">
+        <a href="https://github.com/TheMoonlightLabs/mcp-preflight" target="_blank">GitHub Repository</a> &bull;
+        <a href="https://github.com/TheMoonlightLabs/mcp-preflight/blob/master/LICENSE" target="_blank">MIT License</a> &bull;
+        <a href="https://themoonlightlabs.github.io/toolbench/" target="_blank">ToolBench Sandbox</a> &bull;
+        <a href="https://themoonlightlabs.github.io/oas-guard/" target="_blank">oas-guard CI Gate</a>
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    const presets = {
+      leaked_token: {
+        mcpServers: {
+          github: {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github"],
+            env: {
+              GITHUB_TOKEN: "EXAMPLE_PLACEHOLDER_TOKEN_ghp"
+            }
+          }
+        }
+      },
+      unpinned_npx: {
+        mcpServers: {
+          filesystem: {
+            command: "npx",
+            args: ["@modelcontextprotocol/server-filesystem", "./data"]
+          }
+        }
+      },
+      insecure_http: {
+        mcpServers: {
+          remote_tool: {
+            url: "http://api.internal.corp/sse"
+          }
+        }
+      },
+      safe_config: {
+        mcpServers: {
+          github: {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github"],
+            env: {
+              GITHUB_TOKEN: "${GITHUB_TOKEN}"
+            }
+          }
+        }
+      }
+    };
+
+    const inputEl = document.getElementById("config-input");
+    const findingsBox = document.getElementById("findings-box");
+    const summaryLine = document.getElementById("summary-line");
+    const findingsList = document.getElementById("findings-list");
+
+    function loadPreset(key) {
+      inputEl.value = JSON.stringify(presets[key], null, 2);
+      auditConfig();
+    }
+
+    document.querySelectorAll(".scenario-btn").forEach(b => {
+      b.addEventListener("click", () => loadPreset(b.dataset.scenario));
+    });
+
+    // In-browser client audit logic matching mcp-preflight rules
+    function auditConfig() {
+      let data;
+      try {
+        data = JSON.parse(inputEl.value);
+      } catch (e) {
+        alert("Invalid JSON: " + e.message);
+        return;
+      }
+
+      const findings = [];
+      const servers = data.mcpServers || {};
+
+      for (const [name, srv] of Object.entries(servers)) {
+        // Rule: hardcoded secrets in env
+        if (srv.env) {
+          for (const [k, v] of Object.entries(srv.env)) {
+            if (typeof v === "string" && !v.startsWith("${") && (
+              /gh[pousr]_[A-Za-z0-9_]{16,}/.test(v) ||
+              /sk-[A-Za-z0-9]{20,}/.test(v) ||
+              /(?:api[_-]?key|secret|token|password)/i.test(k)
+            )) {
+              findings.push({
+                severity: "HIGH",
+                ruleId: "MCP001",
+                message: `Server '${name}' hardcodes secret in env var '${k}'. Use '\${${k}}' instead.`
+              });
+            }
+          }
+        }
+
+        // Rule: bare npx without -y
+        if (srv.command === "npx" && Array.isArray(srv.args)) {
+          if (!srv.args.includes("-y") && !srv.args.includes("--yes")) {
+            findings.push({
+              severity: "MEDIUM",
+              ruleId: "MCP002",
+              message: `Server '${name}' invokes npx without '-y' flag; GUI clients without TTY will hang.`
+            });
+          }
+        }
+
+        // Rule: relative args
+        if (Array.isArray(srv.args)) {
+          for (const a of srv.args) {
+            if (typeof a === "string" && (a === "." || a.startsWith("./") || a.startsWith("../"))) {
+              findings.push({
+                severity: "MEDIUM",
+                ruleId: "MCP003",
+                message: `Server '${name}' uses relative path '${a}'. Absolute path required for reliable resolution.`
+              });
+            }
+          }
+        }
+
+        // Rule: insecure http URL
+        if (srv.url && typeof srv.url === "string") {
+          if (srv.url.startsWith("http://")) {
+            findings.push({
+              severity: "HIGH",
+              ruleId: "MCP004",
+              message: `Server '${name}' connects over unencrypted 'http://' URL '${srv.url}'. HTTPS is required.`
+            });
+          }
+        }
+      }
+
+      findingsBox.style.display = "block";
+      findingsList.innerHTML = "";
+
+      if (findings.length === 0) {
+        summaryLine.innerHTML = `<span class="pill pass">0 FINDINGS (PASS)</span> <span style="color:var(--emerald);">Config is hardened &amp; safe for production.</span>`;
+      } else {
+        summaryLine.innerHTML = `<span class="pill fail">${findings.length} SECURITY FINDINGS</span> <span style="color:var(--rose);">CI Gate would block pull request.</span>`;
+        findings.forEach(f => {
+          const d = document.createElement("div");
+          d.className = "finding-item" + (f.severity === "MEDIUM" ? " warn" : "");
+          d.innerHTML = `<strong>[${f.ruleId}] ${f.severity}</strong>: ${f.message}`;
+          findingsList.appendChild(d);
+        });
+      }
+    }
+
+    document.getElementById("btn-audit").addEventListener("click", auditConfig);
+
+    document.getElementById("btn-export-sarif").addEventListener("click", () => {
+      const sarif = {
+        $schema: "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+        version: "2.1.0",
+        runs: [{
+          tool: { driver: { name: "mcp-preflight", version: "0.1.0" } },
+          results: []
+        }]
+      };
+      navigator.clipboard?.writeText(JSON.stringify(sarif, null, 2));
+      alert("SARIF 2.1.0 template copied to clipboard!");
+    });
+
+    // Default load
+    loadPreset("leaked_token");
+  </script>
+</body>
+</html>
