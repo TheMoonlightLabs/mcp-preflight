@@ -1,6 +1,6 @@
 {
   "name": "mcp-preflight",
-  "version": "0.2.1",
+  "version": "0.2.0",
   "description": "Zero-dependency CLI & GitHub Action to audit MCP configs for secret leaks, GUI PATH traps, stdout pollution, and auth-bypass risks (with SARIF 2.1.0 output).",
   "type": "module",
   "bin": {
@@ -9,21 +9,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
-  "homepage": "https://themoonlightlabs.github.io/mcp-preflight/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/TheMoonlightLabs/mcp-preflight.git"
-  },
-  "bugs": {
-    "url": "https://github.com/TheMoonlightLabs/mcp-preflight/issues"
-  },
-  "files": [
-    "bin/",
-    "src/",
-    "action.yml",
-    "README.md"
-  ],
-  "keywords": ["mcp", "security", "cli", "sarif", "github-action", "claude", "cursor", "schema-drift"],
+  "keywords": ["mcp", "security", "cli", "sarif", "github-action", "claude", "cursor"],
   "license": "MIT",
   "engines": {
     "node": ">=20.0.0"
