@@ -14,9 +14,13 @@ runs:
   steps:
     - name: Run mcp-preflight
       shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        ARGS=""
-        if [ -n "${{ inputs.config }}" ]; then
-          ARGS="--config ${{ inputs.config }}"
+        args=(--sarif)
+        if [[ -n "$INPUT_CONFIG" ]]; then
+          args+=(--config "$INPUT_CONFIG")
         fi
-        node ${{ github.action_path }}/bin/mcp-preflight.mjs $ARGS --sarif > "${{ inputs.sarif-file }}"
+        node "$ACTION_PATH/bin/mcp-preflight.mjs" "${args[@]}" > "$INPUT_SARIF_FILE"
