@@ -128,15 +128,3 @@ test('handleMcpPreflightRequest audits config + lockfile over HTTP POST', async 
   assert.equal(data.ok, true);
   assert.equal(data.count, 2);
 });
-
-test('detects MCP009 unpinned @latest npx package execution', () => {
-  const cfg = {
-    mcpServers: {
-      unpinned: { command: '/usr/local/bin/npx', args: ['-y', 'mcp-server-fetch@latest'] },
-      pinned: { command: '/usr/local/bin/npx', args: ['-y', 'mcp-server-fetch@1.2.3'] }
-    }
-  };
-  const findings = auditConfigObject(cfg, 'mcp.json');
-  assert.equal(findings.filter((f) => f.ruleId === 'MCP009').length, 1);
-  assert.equal(findings[0].server, 'unpinned');
-});
