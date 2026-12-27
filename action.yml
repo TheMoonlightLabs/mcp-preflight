@@ -1,0 +1,22 @@
+name: 'MCP Preflight Security & Config Audit'
+description: 'Zero-dependency MCP config & auth-bypass auditor with SARIF 2.1.0 output.'
+inputs:
+  config:
+    description: 'Path to MCP config file (optional; auto-detects if omitted)'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'Optional path to write SARIF 2.1.0 output'
+    required: false
+    default: 'mcp-preflight.sarif'
+runs:
+  using: 'composite'
+  steps:
+    - name: Run mcp-preflight
+      shell: bash
+      run: |
+        ARGS=""
+        if [ -n "${{ inputs.config }}" ]; then
+          ARGS="--config ${{ inputs.config }}"
+        fi
+        node ${{ github.action_path }}/bin/mcp-preflight.mjs $ARGS --sarif > "${{ inputs.sarif-file }}"
