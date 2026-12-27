@@ -1,0 +1,8 @@
+# mcp-preflight
+
+> Zero-dependency CLI, GitHub Action, and interactive browser launchpad auditing MCP configs for secret leaks, GUI PATH traps, stdout pollution, remote auth-bypass risks, and `tools/list` SHA-256 schema drift (`MCP008`).
+
+## Live Links
+- Interactive Launchpad: https://themoonlightlabs.github.io/mcp-preflight/
+- Source Repository: https://github.com/TheMoonlightLabs/mcp-preflight
+- Paid x402 API Route: POST https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/mcp-preflight/audit ($0.002 USDC on Base)
