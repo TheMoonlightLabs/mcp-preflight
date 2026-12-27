@@ -59,13 +59,6 @@ export const RULES = {
     severity: 'error',
     shortDescription: 'Upstream MCP tools/list schema or description drifted from lockfile',
     help: 'Re-verify upstream MCP server changes and update your lockfile with --pin only after auditing.'
-  },
-  MCP009: {
-    id: 'MCP009',
-    name: 'UnpinnedPackageExecution',
-    severity: 'warning',
-    shortDescription: 'Unpinned @latest or unversioned npx/uvx package in MCP server args',
-    help: 'Pin an exact package version (e.g. pkg@1.2.3) instead of @latest or unversioned package names to prevent supply-chain rug pulls.'
   }
 };
 
@@ -201,18 +194,6 @@ export function auditConfigObject(config, filePath = 'mcp.json') {
           server: serverName,
           message: `Server "${serverName}" passes relative path "${arg}" in args.`
         });
-      }
-      if ((cmd === 'npx' || cmd === 'uvx' || cmd.endsWith('/npx') || cmd.endsWith('/uvx')) && !arg.startsWith('-') && !arg.includes('/') && !arg.startsWith('.')) {
-        const hasVersionPin = /@[^/]+$/.test(arg) && !arg.endsWith('@latest');
-        if (arg.endsWith('@latest') || !hasVersionPin) {
-          findings.push({
-            ruleId: 'MCP009',
-            severity: RULES.MCP009.severity,
-            file: filePath,
-            server: serverName,
-            message: `Server "${serverName}" executes unpinned package "${arg}" via ${cmd}.`
-          });
-        }
       }
     }
 
