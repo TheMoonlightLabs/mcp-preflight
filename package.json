@@ -1,0 +1,17 @@
+{
+  "name": "mcp-preflight",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI & GitHub Action to audit MCP configs for secret leaks, GUI PATH traps, stdout pollution, and auth-bypass risks (with SARIF 2.1.0 output).",
+  "type": "module",
+  "bin": {
+    "mcp-preflight": "./bin/mcp-preflight.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": ["mcp", "security", "cli", "sarif", "github-action", "claude", "cursor"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
