@@ -298,7 +298,8 @@
         <button class="scenario-btn" data-scenario="unpinned_npx">⚠️ Preset 2: Unpinned npx &amp; Relative Path</button>
         <button class="scenario-btn" data-scenario="insecure_http">❌ Preset 3: Insecure Plaintext HTTP Endpoint</button>
         <button class="scenario-btn" data-scenario="schema_drift">🔒 Preset 4: tools/list Schema-Drift Lockfile (MCP008)</button>
-        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 5: Hardened Clean Config (PASS)</button>
+        <button class="scenario-btn" data-scenario="supply_chain_mcp009">💥 Preset 5: 35/36 r/mcp Supply-Chain Trap (@latest)</button>
+        <button class="scenario-btn" data-scenario="safe_config">✅ Preset 6: Hardened Clean Config (PASS)</button>
       </div>
 
       <textarea id="config-input"></textarea>
@@ -397,6 +398,18 @@ jobs:
             current_tools: {
               execute_query: "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e"
             }
+          }
+        }
+      },
+      supply_chain_mcp009: {
+        mcpServers: {
+          vulnerable_filesystem: {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-filesystem@latest", "/data"]
+          },
+          unpinned_uvx_tool: {
+            command: "uvx",
+            args: ["mcp-server-git", "--repo", "/repos"]
           }
         }
       },
@@ -503,6 +516,21 @@ jobs:
                 ruleId: "MCP008",
                 message: `Server '${name}' tool '${toolName}' schema drifted from locked hash (${expectedHash.slice(0, 8)}... vs ${currentHash.slice(0, 8)}...). Potential parameter mutation or prompt injection vector.`
               });
+            }
+          }
+        }
+
+        // Rule: MCP009 unpinned supply chain execution
+        if ((srv.command === "npx" || srv.command === "uvx") && Array.isArray(srv.args)) {
+          for (const arg of srv.args) {
+            if (typeof arg === "string" && !arg.startsWith("-") && !arg.startsWith("/") && !arg.startsWith("./")) {
+              if (arg.endsWith("@latest") || (!arg.includes("@") && !arg.includes("=="))) {
+                findings.push({
+                  severity: "HIGH",
+                  ruleId: "MCP009",
+                  message: `Server '${name}' runs unpinned package '${arg}'. 35/36 r/mcp servers suffer from unpinned supply-chain hijacking. Pin exact version (e.g. package@1.2.3).`
+                });
+              }
             }
           }
         }
